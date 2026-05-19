@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Видеоконференция</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    background-color: #1a2a3a; /* тёмно-голубой */
+    color: #fff;
+  }
+
+  /* Экраны входа и конференции */
+  .screen {
+    display: none;
+    height: 100vh;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    transition: opacity 0.5s ease;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+  /* Вход */
+  #login-screen {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  }
+  #login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(5px);
+  }
+  #login-form input {
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  #login-form button {
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    background: #4CAF50;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  /* Конференция */
+#conference-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.buttons-group {
+  display: flex;
+  gap: 10px;
+}
+
+.control-btn {
+  width: 50px;
+  height: 50px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.control-btn svg {
+  fill: white;
+  width: 100%;
+  height: 100%;
+}
+
+.videos-container {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+}
+
+video {
+  width: 45%;
+  max-width: 600px;
+  height: auto;
+  border-radius: 8px;
+  background: #333;
+  object-fit: cover;
+}
+
+/* Анимации */
+@keyframes fadeIn {
+  from {opacity: 0;}
+  to {opacity: 1;}
+}
+</style>
+</head>
+<body>
+
+<!-- Экран входа -->
+<div id="login-screen" class="screen active">
+  <h2>Введите пароль для входа</h2>
+  <form id="login-form">
+    <input type="password" id="password-input" placeholder="Пароль" required />
+    <button type="submit">Войти</button>
+  </form>
+</div>
+
+<!-- Экран конференции -->
+<div id="conference-screen" class="screen">
+  <!-- Верхняя панель -->
+  <div class="top-bar">
+    <div class="buttons-group">
+      <!-- Кнопки управления видео и аудио -->
+      <button id="videoBtn" title="Включить/выключить видео" class="control-btn">
+        <!-- Камера SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M17 10.5V7c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2v-3.5l4 4v-11l-4 4z"/>
+        </svg>
+      </button>
+      <button id="micBtn" title="Включить/выключить микрофон" class="control-btn">
+        <!-- Микрофон SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H7a6 6 0 0 0 12 0h-2z"/>
+        </svg>
+      </button>
+    </div>
+    <button id="demoBtn" title="Демо" style="background: #2196F3; color: #fff; border: none; border-radius: 5px; padding: 10px 20px; cursor: pointer; font-size: 16px;">Демо</button>
+  </div>
+  
+  <!-- Видео участников -->
+  <div class="videos-container">
+    <video id="localVideo" autoplay muted></video>
+    <video id="remoteVideo" autoplay></video>
+  </div>
+</div>
+
+<script>
+const loginScreen = document.getElementById('login-screen');
+const conferenceScreen = document.getElementById('conference-screen');
+const loginForm = document.getElementById('login-form');
+
+const PASSWORD = '1234'; // Ваш пароль
+
+// Входим по паролю
+loginForm.onsubmit = e => {
+  e.preventDefault();
+  const inputPassword = document.getElementById('password-input').value;
+  if (inputPassword === PASSWORD) {
+    loginScreen.classList.remove('active');
+    conferenceScreen.classList.add('active');
+    startMedia();
+  } else {
+    alert('Неверный пароль');
+  }
+};
+
+// Управление кнопками
+const videoBtn = document.getElementById('videoBtn');
+const micBtn = document.getElementById('micBtn');
+
+let videoOn = true;
+let audioOn = true;
+
+videoBtn.onclick = () => {
+  if (localStream) {
+    videoOn = !videoOn;
+    localStream.getVideoTracks()[0].enabled = videoOn;
+    updateButtonColor(videoBtn, videoOn);
+  }
+};
+
+micBtn.onclick = () => {
+  if (localStream) {
+    audioOn = !audioOn;
+    localStream.getAudioTracks()[0].enabled = audioOn;
+    updateButtonColor(micBtn, audioOn);
+  }
+};
+
+function updateButtonColor(button, enabled) {
+  button.style.backgroundColor = enabled ? 'green' : 'red';
+}
+
+// Получение видео
+let localStream;
+
+async function startMedia() {
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById('localVideo').srcObject = localStream;
+
+    // Инициализация WebRTC (заглушка – для настоящей связи нужно signaling)
+    initWebRTC();
+  } catch (err) {
+    alert('Не удалось получить доступ к камере/микрофону');
+    console.error(err);
+  }
+}
+
+function initWebRTC() {
+  // Тут должна быть логика WebRTC: обмен SDP, ICE
+  // Для этого нужен сигнальный сервер
+  // В этом простом примере это пропущено
+  // Можно оставить как заглушку
+}
+
+// Демо кнопка (пример)
+document.getElementById('demoBtn').onclick = () => {
+  alert('Это демонстрационная кнопка!');
+};
+</script>
+</body>
+</html>
